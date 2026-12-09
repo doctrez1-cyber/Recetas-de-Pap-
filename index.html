@@ -1,0 +1,335 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>El Recetario de Papá · Las Recetas de Neptalí — Recetario & Escalador Inteligente</title>
+  <meta name="theme-color" content="#B84A27" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Recetario Papá" />
+  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografías Editoriales Cálidas: Fraunces + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- OCR de Cuadernos (Tesseract.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Fraunces"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            cream: {
+              50: '#FFFDF9',
+              100: '#FAF5EE',
+              200: '#F2E8D8',
+              300: '#E5D5BE'
+            },
+            terracotta: {
+              50: '#FDF2EE',
+              500: '#B84A27',
+              600: '#98391B',
+              700: '#782B13'
+            },
+            olive: {
+              50: '#EFF5F1',
+              600: '#3B5946',
+              700: '#2B4334'
+            },
+            honey: {
+              50: '#FDF8EE',
+              500: '#C88A2E',
+              600: '#A46E1D'
+            },
+            charcoal: {
+              900: '#2A1F18',
+              800: '#3D2E24',
+              700: '#5C483B'
+            }
+          },
+          boxShadow: {
+            card: '0 6px 24px -6px rgba(42, 31, 24, 0.08), 0 2px 6px -1px rgba(42, 31, 24, 0.04)',
+            float: '0 14px 32px -8px rgba(184, 74, 39, 0.25)',
+            nav: '0 -4px 20px rgba(42, 31, 24, 0.08)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF5EE;
+      color: #2A1F18;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.22s ease-out forwards; }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col pb-24 lg:pb-10">
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast-box" class="fixed top-4 right-4 z-[80] hidden max-w-sm bg-charcoal-900 text-cream-50 px-4 py-3 rounded-2xl shadow-float text-sm font-semibold flex items-center gap-2.5 border border-cream-300/20">
+    <span id="toast-icon" class="text-honey-500 font-bold">✓</span>
+    <span id="toast-msg">Listo</span>
+  </div>
+
+  <!-- ==================== ENCABEZADO EDITORIAL DE ALTO CONTRASTE ==================== -->
+  <header class="bg-cream-50 border-b border-cream-300 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-honey-50 border border-honey-500/35 text-honey-600 text-xs font-extrabold tracking-wide">
+            <i data-lucide="chef-hat" class="w-3.5 h-3.5"></i>
+            <span id="app-brand-subtitle">Las Recetas de Neptalí · Recetario &amp; Escalador Inteligente</span>
+          </div>
+          <h1 id="app-brand-title" onclick="switchView('recipes')" class="font-serif font-extrabold text-3xl sm:text-5xl text-charcoal-900 tracking-tight cursor-pointer leading-tight">
+            El Recetario de Papá
+          </h1>
+          <p class="text-xs sm:text-sm text-charcoal-700 font-medium">
+            Cocina familiar y producción · Escala por unidades, peso, personas, moldes o ingrediente base
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 self-start md:self-end">
+          <button id="header-install-btn" onclick="triggerPwaInstall()" class="bg-olive-600 hover:bg-olive-700 text-white px-4 py-3 rounded-2xl text-xs sm:text-sm font-extrabold shadow-md active:scale-95 transition-all flex items-center gap-2">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span>Instalar App</span>
+          </button>
+          <button onclick="openRecipeModal()" class="bg-terracotta-500 hover:bg-terracotta-600 text-white px-5 py-3 rounded-2xl text-sm font-extrabold shadow-float active:scale-95 transition-all flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            <span>Nueva Receta</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVEGACIÓN ESCRITORIO -->
+      <nav class="hidden lg:flex items-center gap-2 mt-6 pt-4 border-t border-cream-300/80">
+        <button onclick="switchView('recipes')" data-nav="recipes" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+          <i data-lucide="book-open" class="w-4 h-4"></i> Recetario
+        </button>
+        <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-olive-700 bg-olive-50 hover:bg-olive-100 border border-olive-600/25 transition-all flex items-center gap-2">
+          <i data-lucide="camera" class="w-4 h-4 text-olive-600"></i> Capturar / Importar
+        </button>
+        <button onclick="switchView('shopping')" data-nav="shopping" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 relative">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i> Lista de Compras
+          <span id="nav-cart-badge" class="hidden px-2 py-0.5 bg-terracotta-500 text-white text-[11px] font-extrabold rounded-full">0</span>
+        </button>
+        <button onclick="switchView('containers')" data-nav="containers" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+          <i data-lucide="box" class="w-4 h-4"></i> Moldes y Envases
+        </button>
+        <button onclick="switchView('prices')" data-nav="prices" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+          <i data-lucide="coins" class="w-4 h-4"></i> Costos / Precios
+        </button>
+        <button onclick="switchView('rules')" data-nav="rules" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Reglas Fijas
+        </button>
+        <button onclick="switchView('backup')" data-nav="backup" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ml-auto">
+          <i data-lucide="smartphone" class="w-4 h-4"></i> Respaldo
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 flex-1">
+
+    <!-- VISTA 1: RECETARIO Y FILTROS DUALES -->
+    <section id="view-recipes" class="space-y-6 animate-fade-up">
+      <div class="bg-cream-50 rounded-3xl p-4 sm:p-5 shadow-card border border-cream-300 space-y-4">
+        <div class="relative">
+          <i data-lucide="search" class="w-5 h-5 text-charcoal-700 absolute left-4 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="search-input" oninput="renderRecipes()" placeholder="Buscar por nombre, ingrediente o preparación (ej. roles, panettone, hallacas, pasticho, gallina)..." class="w-full pl-12 pr-4 py-3 bg-cream-100 border border-cream-300 rounded-2xl text-sm sm:text-base text-charcoal-900 placeholder-charcoal-700/60 focus:outline-none focus:border-terracotta-500 transition-colors" />
+        </div>
+
+        <div class="space-y-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-charcoal-700 block">Tipo de Preparación</span>
+          <div id="type-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <div class="space-y-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-charcoal-700 block">Tipo de Cocina / Uso</span>
+          <div id="cuisine-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+      </div>
+
+      <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- VISTA 2: DETALLE Y ESCALADOR DIRECTO -->
+    <section id="view-detail" class="hidden space-y-6 animate-fade-up"></section>
+
+    <!-- VISTA 3: LISTA DE COMPRAS CONSOLIDADA -->
+    <section id="view-shopping" class="hidden space-y-5 animate-fade-up">
+      <div class="bg-cream-50 rounded-3xl p-5 sm:p-6 shadow-card border border-cream-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-serif font-extrabold text-2xl text-charcoal-900">Lista de Compras Consolidada</h2>
+          <p class="text-sm text-charcoal-700 mt-0.5">Suma en un solo total los ingredientes repetidos entre masas, rellenos, cubiertas y recetas.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copyShoppingListWhatsApp()" class="px-4 py-2.5 bg-olive-600 hover:bg-olive-700 text-white rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-sm active:scale-95 transition-all">
+            <i data-lucide="share-2" class="w-4 h-4"></i> Copiar para WhatsApp
+          </button>
+          <button onclick="clearShoppingList()" class="px-4 py-2.5 bg-cream-100 hover:bg-red-50 text-charcoal-800 hover:text-red-700 border border-cream-300 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Vaciar
+          </button>
+        </div>
+      </div>
+
+      <div id="shopping-planned-recipes" class="flex flex-wrap gap-2"></div>
+      <div id="shopping-consolidated-list" class="bg-cream-50 rounded-3xl p-5 sm:p-6 shadow-card border border-cream-300 divide-y divide-cream-300/70"></div>
+    </section>
+
+    <!-- VISTA 4: MOLDES Y ENVASES -->
+    <section id="view-containers" class="hidden space-y-5 animate-fade-up">
+      <div class="bg-cream-50 rounded-3xl p-5 sm:p-6 shadow-card border border-cream-300 space-y-4">
+        <div>
+          <h2 class="font-serif font-extrabold text-2xl text-charcoal-900">Mis Moldes y Envases</h2>
+          <p class="text-sm text-charcoal-700 mt-0.5">Guarda tus torteras, bandejas o envases con sus medidas en cm o capacidad en ml para convertir entre formas fácilmente.</p>
+        </div>
+
+        <div class="bg-cream-100/80 p-4 rounded-2xl border border-cream-300 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Nombre del molde / envase</label>
+            <input type="text" id="new-mold-name" placeholder="Ej. Tortera Cuadrada 28×9 cm" class="w-full px-3 py-2 bg-white border border-cream-300 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Forma</label>
+            <select id="new-mold-shape" onchange="toggleNewMoldFields()" class="w-full px-2.5 py-2 bg-white border border-cream-300 rounded-xl text-sm">
+              <option value="cyl">Redondo / Cilíndrico</option>
+              <option value="square">Cuadrado</option>
+              <option value="rect">Rectangular / Bandeja</option>
+              <option value="volume">Capacidad directa (ml/g)</option>
+            </select>
+          </div>
+          <div id="mold-dim1-wrap" class="sm:col-span-1">
+            <label id="mold-dim1-label" class="block text-xs font-bold text-charcoal-700 mb-1">Ø (cm)</label>
+            <input type="number" step="0.5" id="new-mold-d1" value="24" class="w-full px-2 py-2 bg-white border border-cream-300 rounded-xl text-sm" />
+          </div>
+          <div id="mold-dim2-wrap" class="sm:col-span-1 hidden">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Ancho</label>
+            <input type="number" step="0.5" id="new-mold-d2" value="20" class="w-full px-2 py-2 bg-white border border-cream-300 rounded-xl text-sm" />
+          </div>
+          <div id="mold-dim3-wrap" class="sm:col-span-1">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Alto (cm)</label>
+            <input type="number" step="0.5" id="new-mold-d3" value="7" class="w-full px-2 py-2 bg-white border border-cream-300 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <button onclick="addNewMold()" class="w-full py-2 px-3 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-sm font-bold transition-all">Guardar Molde</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="containers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- VISTA 5: REGLAS FIJAS DE SUSTITUCIÓN -->
+    <section id="view-rules" class="hidden space-y-5 animate-fade-up">
+      <div class="bg-cream-50 rounded-3xl p-5 sm:p-6 shadow-card border border-cream-300 space-y-4">
+        <div>
+          <h2 class="font-serif font-extrabold text-2xl text-charcoal-900">Reglas Fijas de Sustitución</h2>
+          <p class="text-sm text-charcoal-700 mt-0.5">Define reemplazos automáticos (como eliminar lácteos) al importar recetas o crear nuevas.</p>
+        </div>
+        <div class="bg-cream-100/80 p-4 rounded-2xl border border-cream-300 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Si aparece el ingrediente...</label>
+            <input type="text" id="rule-from" placeholder="Ej. mantequilla, leche" class="w-full px-3 py-2 bg-white border border-cream-300 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Reemplazar por...</label>
+            <input type="text" id="rule-to" placeholder="Ej. margarina sin lácteos, agua" class="w-full px-3 py-2 bg-white border border-cream-300 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Proporción</label>
+            <input type="number" step="0.1" id="rule-ratio" value="1" class="w-full px-3 py-2 bg-white border border-cream-300 rounded-xl text-sm font-bold" />
+          </div>
+          <div class="sm:col-span-2">
+            <button onclick="addSubstitutionRule()" class="w-full py-2 px-3 bg-olive-600 hover:bg-olive-700 text-white rounded-xl text-sm font-bold transition-all">Agregar Regla</button>
+          </div>
+        </div>
+      </div>
+      <div id="rules-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- VISTA 6: COSTOS / PRECIOS DE INSUMOS -->
+    <section id="view-prices" class="hidden space-y-5 animate-fade-up">
+      <div class="bg-cream-50 rounded-3xl p-5 sm:p-6 shadow-card border border-cream-300 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif font-extrabold text-2xl text-charcoal-900">Costos y Precios de Insumos</h2>
+            <p class="text-sm text-charcoal-700 mt-0.5">Registra precios por kg, litro o unidad para calcular el costo de producción cuando horneas para vender.</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-cream-100 p-1.5 rounded-xl border border-cream-300 self-start">
+            <span class="text-xs font-bold text-charcoal-700 pl-2">Moneda:</span>
+            <button onclick="setCurrencySymbol('$')" id="curr-usd-btn" class="px-3 py-1 rounded-lg text-xs font-extrabold transition-all">$</button>
+            <button onclick="setCurrencySymbol('Bs.')" id="curr-bs-btn" class="px-3 py-1 rounded-lg text-xs font-extrabold transition-all">Bs.</button>
+          </div>
+        </div>
+
+        <div class="bg-cream-100/80 p-4 rounded-2xl border border-cream-300 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Insumo (palabra clave)</label>
+            <input type="text" id="price-name" placeholder="Ej. harina de trigo, margarina, azúcar..." class="w-full px-3 py-2 bg-white border border-cream-300 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Precio</label>
+            <input type="number" step="0.01" id="price-amount" placeholder="Ej. 1.50" class="w-full px-3 py-2 bg-white border border-cream-300 rounded-xl text-sm font-bold" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-charcoal-700 mb-1">Por cada...</label>
+            <select id="price-unit" class="w-full px-2.5 py-2 bg-white border border-cream-300 rounded-xl text-sm">
+              <option value="kg">1 kg (1000g)</option>
+              <option value="L">1 Litro (1000ml)</option>
+              <option value="unidad">1 Unidad</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <button onclick="addIngredientPrice()" class="w-full py-2 px-3 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-sm font-bold transition-all">Guardar</button>
+          </div>
+        </div>
+      </div>
+      <div id="prices-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- VISTA 7: INSTALACIÓN EN TELÉFONO Y RESPALDO -->
+    <section id="view-backup" class="hidden space-y-6 animate-fade-up">
+      <div class="bg-olive-50 rounded-3xl p-6 shadow-card border-2 border-olive-600/30 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-olive-600 text-white flex items-center justify-center shrink-0 shadow-md">
+              <i data-lucide="smartphone" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="font-serif font-bold text-xl text-charcoal-900">Instalar en tu Teléfono (Ícono Propio + Sin Internet)</h3>
+              <p class="text-sm text-charcoal-700 mt-1">
+                Publica este archivo en GitHub Pages y ábrelo en el navegador de tu teléfono para instalar <strong>El Recetario de Papá</strong> con su ícono propio.
+              </p>
+            </div>
+          </div>
+          <button onclick="triggerPwaInstall()" class="px-5 py-3 bg-olive-600 hover:bg-olive-700 text-white rounded-2xl text-sm font-extrabold shadow-md flex items-center justify-center gap-2 shrink-0 active:scale-95 transition-all">
+            <i data-lucide="download-cloud" class="w-5 h-5"></i>
+            <span>Instalar App</span>
+          </button>
+      
