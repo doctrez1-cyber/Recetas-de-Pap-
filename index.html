@@ -188,7 +188,7 @@
           <div>
             <h2 class="font-editorial text-2xl font-bold text-stone-900">Lector OCR de Recetas</h2>
             <p class="text-sm text-stone-600 mt-0.5">
-              Toma una foto a un libro, cuaderno o sube una captura de pantalla. La imagen se mejora en contraste antes de leer el texto.
+              Toma una foto a un libro, cuaderno o sube una captura de pantalla, o pega texto de receta y pulsa convertir para separar ingredientes y pasos.
             </p>
           </div>
         </div>
@@ -247,7 +247,7 @@
           <textarea
             id="ocrExtractedText"
             rows="8"
-            placeholder="Ejemplo:&#10;Pan Campesino de Papá&#10;500 g harina de trigo&#10;1 1/2 taza agua tibia&#10;10 g levadura seca&#10;Sal al gusto&#10;&#10;Preparación:&#10;1. Mezclar los ingredientes secos..."
+            placeholder="Ejemplo:&#10;Hallacas Venezolanas para 20 Unidades&#10;900 g harina de maíz precocida&#10;1500 g hojas de plátano&#10;Sal y pimienta al gusto&#10;&#10;Preparación:&#10;1. Preparar la masa y el guiso..."
             class="w-full bg-cream-100 border border-cream-300 focus:border-terracotta-500 focus:bg-white rounded-2xl p-3.5 text-sm text-stone-900 outline-none font-mono leading-relaxed"
           ></textarea>
         </div>
@@ -517,7 +517,7 @@
 
         <div>
           <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Nombre de la Receta *</label>
-          <input type="text" id="formTitle" required placeholder="Ej. Roles de Canela sin Lácteos" class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-terracotta-500" />
+          <input type="text" id="formTitle" required placeholder="Ej. Hallacas Venezolanas para 20 Unidades" class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-terracotta-500" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -545,15 +545,15 @@
         <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Unidades Base</label>
-            <input type="number" id="formBaseUnits" value="12" min="0.1" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
+            <input type="number" id="formBaseUnits" value="20" min="0.1" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Etiqueta Unidad</label>
-            <input type="text" id="formUnitLabel" value="porciones" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm outline-none" />
+            <input type="text" id="formUnitLabel" value="hallacas" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm outline-none" />
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Personas Base</label>
-            <input type="number" id="formBasePersons" value="6" min="0.5" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
+            <input type="number" id="formBasePersons" value="10" min="0.5" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
           </div>
         </div>
 
@@ -1582,24 +1582,30 @@
         return;
       }
 
-      const lines = rawText
-        .split(/\r?\n/)
+      const expandedText = rawText
+        .replace(/\r?\n/g, '\n')
+        .replace(/\s+[•*▪▸]\s+/g, '\n');
+
+      const lines = expandedText
+        .split('\n')
         .map((l) => l.trim())
         .filter((l) => l.length > 1);
 
       let title = 'Receta Capturada';
+      let detectedUnits = 8;
+      let detectedUnitLabel = 'porciones';
       const parsedIngredients = [];
       const parsedSteps = [];
       let inStepsSection = false;
 
       const qtyPrefix = String.raw`(?:(?:\d+\s+)?\d+[.,/]\d+|\d+|[½¼¾⅓⅔])`;
-      const unitPattern = String.raw`(?:kg|kilos?|kilogramos?|g|gr|gramos?|ml|cc|l|lt|litros?|tazas?|cdas?|cucharadas?|cdtas?|cucharaditas?|unidades?|unidad|pizcas?|oz|lb)`;
-      const ingRegex = new RegExp(String.raw`^[-•*]?\s*(${qtyPrefix})\s*(${unitPattern})?\s*(?:de\s+)?(.+)$`, 'i');
+      const unitPattern = String.raw`(?:kg|kilos?|kilogramos?|g|gr|gramos?|ml|cc|l|lt|litros?|tazas?|cdas?|cucharadas?|cdtas?|cucharaditas?|unidades?|unidad|rollos?|tallos?|dientes?|pizcas?|oz|lb)`;
+      const ingRegex = new RegExp(String.raw`^[-•*▪▸\d.)\s]*?(${qtyPrefix})\s*(${unitPattern})?\s*(?:de\s+)?(.+)$`, 'i');
 
       lines.forEach((line, index) => {
         const lower = line.toLowerCase();
 
-        if (/^(ingredientes|materiales)\s*:?$/i.test(lower)) {
+        if (/^(ingredientes|materiales|masa y envoltura|carnes y base del guiso|aliños y vegetales|adornos clásicos)\s*:?$/i.test(lower)) {
           inStepsSection = false;
           return;
         }
@@ -1609,7 +1615,19 @@
         }
 
         if (index === 0 && !ingRegex.test(line)) {
-          title = line.replace(/^#+\s*/, '');
+          title = line.replace(/^#+\s*/, '').trim();
+          const yieldMatch = title.match(/\bpara\s+(\d+)\s+(hallacas?|panes?|roles?|arepas?|galletas?|porciones?|unidades?)\b/i);
+          if (yieldMatch) {
+            detectedUnits = parseInt(yieldMatch[1], 10) || 8;
+            const rawLabel = yieldMatch[2].toLowerCase();
+            if (rawLabel.startsWith('hallaca')) detectedUnitLabel = 'hallacas';
+            else if (rawLabel.startsWith('pan')) detectedUnitLabel = 'panes';
+            else if (rawLabel.startsWith('rol')) detectedUnitLabel = 'roles';
+            else if (rawLabel.startsWith('arepa')) detectedUnitLabel = 'arepas';
+            else if (rawLabel.startsWith('galleta')) detectedUnitLabel = 'galletas';
+            else if (rawLabel.startsWith('unidad')) detectedUnitLabel = 'unidades';
+            else detectedUnitLabel = 'porciones';
+          }
           return;
         }
 
@@ -1625,8 +1643,8 @@
             }
           }
 
-          const tasteMatch = line.match(/^[-•*]?\s*(.+?)\s+(?:al gusto|c\/n|cantidad necesaria)\.?$/i);
-          if (tasteMatch && line.length < 60) {
+          const tasteMatch = line.match(/^[-•*▪▸\s]*([^:]+?)(?:\s*[:\-]\s*|\s+)(?:al gusto|c\/n|cantidad necesaria)\.?$/i);
+          if (tasteMatch && line.length < 80) {
             parsedIngredients.push({ qty: 0, unit: 'al gusto', name: tasteMatch[1].trim() });
             return;
           }
@@ -1647,16 +1665,16 @@
 
       openRecipeModal(null, {
         title,
-        prepType: 'Panadería y Masas',
-        useType: 'Cocina Familiar',
-        baseUnits: 8,
-        unitLabel: 'porciones',
-        basePersons: 4,
+        prepType: 'Platos Fuertes',
+        useType: 'Celebraciones',
+        baseUnits: detectedUnits,
+        unitLabel: detectedUnitLabel,
+        basePersons: Math.max(1, Math.round(detectedUnits / 2)),
         ingredients: parsedIngredients,
         steps: parsedSteps
       });
 
-      showToast('¡Receta estructurada! Revisa cantidades y guarda para escalarla.', 'success');
+      showToast(`¡${parsedIngredients.length} ingredientes separados! Revisa y guarda.`, 'success');
     }
 
     // =========================================================================
