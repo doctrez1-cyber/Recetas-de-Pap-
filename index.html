@@ -596,6 +596,14 @@
     let deferredInstallPrompt = null;
     let memoryRecipesFallback = null;
 
+    function safeCreateIcons() {
+      try {
+        if (window.lucide && typeof lucide.createIcons === 'function') {
+          lucide.createIcons();
+        }
+      } catch (_) {}
+    }
+
     function compareVersions(a, b) {
       const pa = String(a || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
       const pb = String(b || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
@@ -616,7 +624,7 @@
           worker.addEventListener('statechange', () => {
             if (worker.state === 'installed' && navigator.serviceWorker.controller) {
               document.getElementById('updateBanner').classList.remove('hidden');
-              lucide.createIcons();
+              safeCreateIcons();
             }
           });
         });
@@ -636,7 +644,7 @@
           document.getElementById('updateBannerText').textContent =
             `¡Versión v${remoteVer} disponible en GitHub! Actualiza ahora sin perder tus recetas.`;
           document.getElementById('updateBanner').classList.remove('hidden');
-          lucide.createIcons();
+          safeCreateIcons();
         }
       } catch (_) {}
     }
@@ -1028,7 +1036,22 @@
     let currentScaleMode = 'units';
 
     function mergeMissingDefaults(list) {
-      const map = new Map((Array.isArray(list) ? list : []).map((r) => [r.id, r]));
+      const safeList = Array.isArray(list) ? list : [];
+      const map = new Map();
+      safeList.forEach((r) => {
+        if (r && typeof r === 'object' && r.id && r.title) {
+          map.set(r.id, {
+            ...r,
+            prepType: r.prepType || 'Platos Fuertes',
+            useType: r.useType || 'Cocina Familiar',
+            baseUnits: Number(r.baseUnits) > 0 ? Number(r.baseUnits) : 1,
+            unitLabel: r.unitLabel || 'porciones',
+            basePersons: Number(r.basePersons) > 0 ? Number(r.basePersons) : 1,
+            ingredients: Array.isArray(r.ingredients) ? r.ingredients : [],
+            steps: Array.isArray(r.steps) ? r.steps : []
+          });
+        }
+      });
       DEFAULT_RECIPES.forEach((def) => {
         if (!map.has(def.id)) {
           map.set(def.id, JSON.parse(JSON.stringify(def)));
@@ -1044,13 +1067,16 @@
           const parsed = JSON.parse(raw);
           recipes = mergeMissingDefaults(parsed);
           saveRecipes();
-        } else {
-          recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
-          saveRecipes();
+          return;
         }
       } catch (e) {
-        recipes = memoryRecipesFallback ? JSON.parse(JSON.stringify(memoryRecipesFallback)) : JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+        console.warn('Datos corruptos en localStorage, reiniciando catálogo base:', e);
+        try { localStorage.removeItem(STORAGE_KEYS.RECIPES); } catch (_) {}
       }
+      recipes = memoryRecipesFallback
+        ? mergeMissingDefaults(memoryRecipesFallback)
+        : JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      saveRecipes();
     }
 
     function saveRecipes() {
@@ -1095,7 +1121,7 @@
       if (tabName === 'app') {
         document.getElementById('textBackupBox').value = JSON.stringify(recipes);
       }
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function showToast(message, type = 'info') {
@@ -1134,19 +1160,23 @@
     }
 
     function renderFilters() {
-      const prepTypes = ['Todas', ...new Set(recipes.map((r) => r.prepType))];
-      const useTypes = ['Todas', ...new Set(recipes.map((r) => r.useType))];
+      const prepContainer = document.getElementById('filterPrepContainer');
+      const useContainer = document.getElementById('filterUseContainer');
+      if (!prepContainer || !useContainer) return;
 
-      document.getElementById('filterPrepContainer').innerHTML = prepTypes.map((p) => {
+      const prepTypes = ['Todas', ...new Set(recipes.map((r) => r.prepType).filter(Boolean))];
+      const useTypes = ['Todas', ...new Set(recipes.map((r) => r.useType).filter(Boolean))];
+
+      prepContainer.innerHTML = prepTypes.map((p) => {
         const active = selectedPrepFilter === p;
-        return `<button onclick="setPrepFilter('${p.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+        return `<button type="button" onclick="setPrepFilter('${String(p).replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
           active ? 'bg-terracotta-500 text-white shadow-xs' : 'bg-cream-100 text-stone-700 border border-cream-300 hover:bg-cream-200'
         }">${p}</button>`;
       }).join('');
 
-      document.getElementById('filterUseContainer').innerHTML = useTypes.map((u) => {
+      useContainer.innerHTML = useTypes.map((u) => {
         const active = selectedUseFilter === u;
-        return `<button onclick="setUseFilter('${u.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+        return `<button type="button" onclick="setUseFilter('${String(u).replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
           active ? 'bg-olive-600 text-white shadow-xs' : 'bg-cream-100 text-stone-700 border border-cream-300 hover:bg-cream-200'
         }">${u}</button>`;
       }).join('');
@@ -1165,18 +1195,22 @@
     }
 
     function renderRecipes() {
-      const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
       const grid = document.getElementById('recipesGrid');
+      if (!grid) return;
 
+      const query = ((document.getElementById('searchInput')?.value) || '').toLowerCase().trim();
       const filtered = recipes.filter((r) => {
+        if (!r || !r.title) return false;
+        const ings = Array.isArray(r.ingredients) ? r.ingredients : [];
+        const steps = Array.isArray(r.steps) ? r.steps : [];
         const matchesDairy = !quickDairyFreeOnly || isDairyFreeRecipe(r);
         const matchesPrep = selectedPrepFilter === 'Todas' || r.prepType === selectedPrepFilter;
         const matchesUse = selectedUseFilter === 'Todas' || r.useType === selectedUseFilter;
         const matchesQuery =
           !query ||
           r.title.toLowerCase().includes(query) ||
-          r.ingredients.some((i) => i.name.toLowerCase().includes(query)) ||
-          r.steps.some((s) => s.toLowerCase().includes(query));
+          ings.some((i) => (i?.name || '').toLowerCase().includes(query)) ||
+          steps.some((s) => (typeof s === 'string' ? s : '').toLowerCase().includes(query));
         return matchesDairy && matchesPrep && matchesUse && matchesQuery;
       });
 
@@ -1199,7 +1233,7 @@
             </div>
             <h3 class="font-editorial text-xl font-bold text-stone-900 leading-snug">${r.title}</h3>
             <p class="text-xs text-stone-600 mt-1.5">
-              Base: <strong>${r.baseUnits} ${r.unitLabel}</strong> · ${r.basePersons} personas · ${r.ingredients.length} ingredientes
+              Base: <strong>${r.baseUnits} ${r.unitLabel}</strong> · ${r.basePersons} personas · ${(r.ingredients || []).length} ingredientes
             </p>
           </div>
 
@@ -1213,7 +1247,7 @@
         </article>
       `).join('');
 
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     // =========================================================================
@@ -1239,7 +1273,7 @@
 
       setScaleMode('units');
       document.getElementById('recipeDetailModal').classList.remove('hidden');
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function duplicateRecipe(id) {
@@ -1483,7 +1517,7 @@
         currentOcrDataUrl = e.target.result;
         document.getElementById('ocrPreviewImg').src = currentOcrDataUrl;
         document.getElementById('ocrPreviewBox').classList.remove('hidden');
-        lucide.createIcons();
+        safeCreateIcons();
         runOcrRecognition();
       };
       reader.readAsDataURL(file);
@@ -1708,7 +1742,7 @@
       }
 
       document.getElementById('recipeFormModal').classList.remove('hidden');
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function addIngredientRow(qty = '', unit = 'g', name = '') {
@@ -1724,7 +1758,7 @@
         </button>
       `;
       container.appendChild(row);
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function saveRecipeFromForm(event) {
@@ -2112,7 +2146,7 @@
       loadCosts();
       renderFilters();
       renderRecipes();
-      lucide.createIcons();
+      safeCreateIcons();
     });
   </script>
 </body>
