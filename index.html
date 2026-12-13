@@ -104,7 +104,7 @@
           <span>Las Recetas de Neptalí · Recetario & Escalador</span>
         </span>
         <span id="headerVersionBadge" class="inline-flex items-center gap-1 bg-olive-50 border border-olive-600/20 text-olive-700 text-xs font-bold px-2.5 py-1 rounded-full">
-          v1.4.0
+          v1.4.1
         </span>
       </div>
 
@@ -327,7 +327,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="font-editorial text-2xl font-bold text-stone-900">Estado y Actualizaciones</h2>
-            <p class="text-sm text-stone-600">Versión instalada actualmente: <strong id="appTabVersion" class="text-terracotta-600">v1.4.0</strong></p>
+            <p class="text-sm text-stone-600">Versión instalada actualmente: <strong id="appTabVersion" class="text-terracotta-600">v1.4.1</strong></p>
           </div>
           <span class="bg-olive-50 text-olive-700 border border-olive-600/20 text-xs font-bold px-3 py-1.5 rounded-full">
             PWA + Offline
@@ -348,11 +348,16 @@
             <i data-lucide="smartphone" class="w-4 h-4"></i>
             <span>Instalar en Pantalla de Inicio</span>
           </button>
+
+          <button onclick="restoreDefaultRecipesMerge()" class="bg-cream-200 hover:bg-cream-300 text-stone-900 text-sm font-bold px-4 py-3 rounded-2xl transition active:scale-95 flex items-center gap-2">
+            <i data-lucide="book-plus" class="w-4 h-4 text-olive-700"></i>
+            <span>Cargar Recetas Base Faltantes</span>
+          </button>
         </div>
 
         <div class="bg-cream-100 border border-cream-300 rounded-2xl p-3.5 text-xs text-stone-700 space-y-1">
           <p class="font-bold text-stone-900">Cómo disparar actualizaciones futuras en GitHub:</p>
-          <p>Al editar <code class="font-mono">index.html</code> en GitHub, actualiza <code class="font-mono font-bold text-terracotta-600">const APP_VERSION = '1.4.0';</code> al siguiente número (ej. <code class="font-mono">'1.5.0'</code>) y, si modificas el Service Worker, cambia también <code class="font-mono">CACHE_NAME</code> en <code class="font-mono">sw.js</code>.</p>
+          <p>Al editar <code class="font-mono">index.html</code> en GitHub, actualiza <code class="font-mono font-bold text-terracotta-600">const APP_VERSION = '1.4.1';</code> al siguiente número (ej. <code class="font-mono">'1.4.2'</code>) y, si modificas el Service Worker, cambia también <code class="font-mono">CACHE_NAME</code> en <code class="font-mono">sw.js</code>.</p>
         </div>
       </div>
 
@@ -438,7 +443,10 @@
           <h2 id="detailTitle" class="font-editorial text-2xl font-bold text-stone-900"></h2>
           <p id="detailBaseInfo" class="text-xs text-stone-600 mt-0.5"></p>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnDuplicateCurrentRecipe" class="p-2 rounded-xl bg-cream-50 border border-cream-300 text-stone-700 hover:text-olive-700" title="Guardar copia">
+            <i data-lucide="copy-plus" class="w-4 h-4"></i>
+          </button>
           <button id="btnEditCurrentRecipe" class="p-2 rounded-xl bg-cream-50 border border-cream-300 text-stone-700 hover:text-terracotta-600" title="Editar receta">
             <i data-lucide="pencil" class="w-4 h-4"></i>
           </button>
@@ -473,14 +481,14 @@
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between gap-2 mb-2">
             <div>
               <h3 class="font-editorial text-lg font-bold text-stone-900">Ingredientes Escalados</h3>
               <p class="text-[11px] text-stone-500">Comparativa: cantidad base vs. cantidad calculada</p>
             </div>
             <button onclick="copyScaledRecipe()" class="text-xs font-bold text-terracotta-600 hover:underline flex items-center gap-1">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              <span>Copiar receta escalada</span>
+              <span>Copiar receta</span>
             </button>
           </div>
           <ul id="detailIngredientsList" class="divide-y divide-cream-200 bg-cream-100/70 border border-cream-300 rounded-2xl px-4 py-1"></ul>
@@ -537,7 +545,7 @@
         <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Unidades Base</label>
-            <input type="number" id="formBaseUnits" value="12" min="1" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
+            <input type="number" id="formBaseUnits" value="12" min="0.1" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Etiqueta Unidad</label>
@@ -545,7 +553,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Personas Base</label>
-            <input type="number" id="formBasePersons" value="6" min="1" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
+            <input type="number" id="formBasePersons" value="6" min="0.5" step="any" required class="w-full bg-cream-100 border border-cream-300 rounded-2xl px-3 py-2 text-sm font-semibold outline-none" />
           </div>
         </div>
 
@@ -561,7 +569,7 @@
 
         <div>
           <label class="block text-xs font-bold uppercase text-stone-600 mb-1">Pasos de Preparación (un paso por línea)</label>
-          <textarea id="formSteps" rows="5" required placeholder="1. Mezclar los ingredientes secos...&#10;2. Amasar durante 10 minutos..." class="w-full bg-cream-100 border border-cream-300 rounded-2xl p-3 text-sm outline-none focus:border-terracotta-500"></textarea>
+          <textarea id="formSteps" rows="5" placeholder="1. Mezclar los ingredientes secos...&#10;2. Amasar durante 10 minutos..." class="w-full bg-cream-100 border border-cream-300 rounded-2xl p-3 text-sm outline-none focus:border-terracotta-500"></textarea>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
@@ -576,7 +584,7 @@
     // =========================================================================
     // 1. VERSIÓN, PWA SERVICE WORKER REAL Y DETECCIÓN AUTOMÁTICA DE ACTUALIZACIÓN
     // =========================================================================
-    const APP_VERSION = '1.4.0';
+    const APP_VERSION = '1.4.1';
     const STORAGE_KEYS = {
       RECIPES: 'recetario_neptali_v1_recipes',
       SHOPPING_SELECTION: 'recetario_neptali_v1_shopping_sel',
@@ -586,6 +594,7 @@
     };
 
     let deferredInstallPrompt = null;
+    let memoryRecipesFallback = null;
 
     function compareVersions(a, b) {
       const pa = String(a || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
@@ -629,9 +638,7 @@
           document.getElementById('updateBanner').classList.remove('hidden');
           lucide.createIcons();
         }
-      } catch (_) {
-        // Sin conexión: continúa con la versión local y caché
-      }
+      } catch (_) {}
     }
 
     function checkVersionStatus() {
@@ -640,11 +647,13 @@
       if (badge) badge.textContent = `v${APP_VERSION}`;
       if (tabVer) tabVer.textContent = `v${APP_VERSION}`;
 
-      const storedVersion = localStorage.getItem(STORAGE_KEYS.LAST_VERSION);
-      if (storedVersion && storedVersion !== APP_VERSION) {
-        showToast(`¡Aplicación actualizada a v${APP_VERSION}! Tus recetas están intactas.`, 'success');
-      }
-      localStorage.setItem(STORAGE_KEYS.LAST_VERSION, APP_VERSION);
+      try {
+        const storedVersion = localStorage.getItem(STORAGE_KEYS.LAST_VERSION);
+        if (storedVersion && storedVersion !== APP_VERSION) {
+          showToast(`¡Aplicación actualizada a v${APP_VERSION}! Tus recetas están intactas.`, 'success');
+        }
+        localStorage.setItem(STORAGE_KEYS.LAST_VERSION, APP_VERSION);
+      } catch (_) {}
       checkRemoteVersion();
     }
 
@@ -690,7 +699,7 @@
     }
 
     // =========================================================================
-    // 2. RECETAS INICIALES
+    // 2. RECETAS INICIALES (INCLUYE LAS RECETAS DE CONVERSACIONES ANTERIORES)
     // =========================================================================
     const DEFAULT_RECIPES = [
       {
@@ -772,6 +781,241 @@
           'Agregar huevos, aceite, vainilla y finalmente el agua o café caliente batiendo hasta homogeneizar.',
           'Verter en el molde y hornear 35 a 40 minutos hasta que al insertar un palillo salga limpio.'
         ]
+      },
+      {
+        id: 'rec-paneton-300g-comercial',
+        title: 'Panetón Comercial 300g (Sin Lácteos)',
+        prepType: 'Panadería y Masas',
+        useType: 'Sin Lácteos',
+        baseUnits: 3,
+        unitLabel: 'panetones de 300 g',
+        basePersons: 6,
+        ingredients: [
+          { qty: 340, unit: 'g', name: 'Harina todo uso' },
+          { qty: 85, unit: 'g', name: 'Azúcar blanco' },
+          { qty: 100, unit: 'ml', name: 'Agua tibia' },
+          { qty: 75, unit: 'g', name: 'Huevos (aprox. 1 grande + 1 yema)' },
+          { qty: 65, unit: 'g', name: 'Margarina sin lácteos' },
+          { qty: 3.5, unit: 'g', name: 'Levadura seca instantánea' },
+          { qty: 3, unit: 'g', name: 'Sal' },
+          { qty: 3.5, unit: 'g', name: 'Esencia de vainilla o panetón y ralladura de naranja' },
+          { qty: 225, unit: 'g', name: 'Frutas confitadas o chispas de chocolate sin lácteos' }
+        ],
+        steps: [
+          'Mezclar en seco la harina (340 g), azúcar (85 g), levadura (3.5 g) y sal (3 g).',
+          'Añadir agua tibia (100 ml), huevo (75 g) y aromatizantes (3.5 g); mezclar hasta lograr masa homogénea.',
+          'Incorporar la margarina sin lácteos (65 g) en 3 tandas, alternando amasado y pausas cortas.',
+          'Integrar suavemente los 225 g de tropezones sobre la mesa.',
+          'Dividir en 3 porciones de 300 g (225 g masa + 75 g tropezones), bolear, colocar en moldes y hornear a 160-165 °C por 25-28 minutos.'
+        ]
+      },
+      {
+        id: 'rec-paneton-100g-sin-lacteos',
+        title: 'Panetón 100g Producción sin Lácteos',
+        prepType: 'Panadería y Masas',
+        useType: 'Sin Lácteos',
+        baseUnits: 5,
+        unitLabel: 'panetones de 100 g',
+        basePersons: 5,
+        ingredients: [
+          { qty: 500, unit: 'g', name: 'Harina de trigo' },
+          { qty: 100, unit: 'g', name: 'Azúcar' },
+          { qty: 100, unit: 'g', name: 'Margarina 100% vegetal sin lácteos' },
+          { qty: 2, unit: 'unidad', name: 'Huevos' },
+          { qty: 10, unit: 'g', name: 'Levadura seca instantánea' },
+          { qty: 120, unit: 'ml', name: 'Agua tibia o bebida vegetal sin lácteos' },
+          { qty: 5, unit: 'ml', name: 'Esencia de panetón y vainilla' }
+        ],
+        steps: [
+          'Activar la levadura y mezclar ingredientes secos con líquidos y huevos hasta formar masa suave.',
+          'Incorporar la margarina vegetal hasta lograr elasticidad y reposar hasta duplicar volumen.',
+          'Porcionar en moldes de 100 g, fermentar y hornear a temperatura moderada hasta dorar y cocer el centro.'
+        ]
+      },
+      {
+        id: 'rec-acemita-dulce-sin-lacteos',
+        title: 'Acemita / Bollito Dulce sin Lácteos',
+        prepType: 'Panadería y Masas',
+        useType: 'Sin Lácteos',
+        baseUnits: 12,
+        unitLabel: 'acemitas',
+        basePersons: 6,
+        ingredients: [
+          { qty: 500, unit: 'g', name: 'Harina de trigo' },
+          { qty: 120, unit: 'g', name: 'Papelón rallado o azúcar' },
+          { qty: 80, unit: 'g', name: 'Margarina sin lácteos o aceite vegetal' },
+          { qty: 180, unit: 'ml', name: 'Agua o bebida vegetal sin lácteos' },
+          { qty: 8, unit: 'g', name: 'Levadura o polvo de hornear' },
+          { qty: 5, unit: 'g', name: 'Anís o canela al gusto' }
+        ],
+        steps: [
+          'Mezclar harina, endulzante, especias y leudante; agregar grasa y líquido hasta obtener masa manejable.',
+          'Formar bollitos o acemitas, colocar en bandeja engrasada y hornear hasta dorar.'
+        ]
+      },
+      {
+        id: 'rec-galletas-tipo-subway',
+        title: 'Galletas Tipo Subway sin Lácteos',
+        prepType: 'Repostería sin Lácteos',
+        useType: 'Sin Lácteos',
+        baseUnits: 12,
+        unitLabel: 'galletas',
+        basePersons: 6,
+        ingredients: [
+          { qty: 280, unit: 'g', name: 'Harina de trigo todo uso' },
+          { qty: 180, unit: 'g', name: 'Azúcar refinada o combinada' },
+          { qty: 115, unit: 'g', name: 'Margarina sin lácteos a temperatura ambiente' },
+          { qty: 1, unit: 'unidad', name: 'Huevo' },
+          { qty: 200, unit: 'g', name: 'Chispas de chocolate oscuro sin lácteos' },
+          { qty: 5, unit: 'g', name: 'Polvo de hornear o bicarbonato' },
+          { qty: 5, unit: 'ml', name: 'Esencia de vainilla' }
+        ],
+        steps: [
+          'Cremar la margarina sin lácteos con el azúcar; incorporar el huevo y la vainilla.',
+          'Integrar harina y leudante sin sobrebatir, y añadir las chispas de chocolate sin lácteos.',
+          'Refrigerar la masa antes de porcionar para conservar la textura y hornear sin pasar de cocción para que queden suaves por dentro.'
+        ]
+      },
+      {
+        id: 'rec-hallacas-platano',
+        title: 'Hallacas de Plátano',
+        prepType: 'Platos Fuertes',
+        useType: 'Celebraciones',
+        baseUnits: 10,
+        unitLabel: 'hallacas',
+        basePersons: 10,
+        ingredients: [
+          { qty: 10, unit: 'unidad', name: 'Plátanos verdes' },
+          { qty: 1, unit: 'unidad', name: 'Plátano pintón' },
+          { qty: 50, unit: 'ml', name: 'Aceite onotado y aceite de oliva' },
+          { qty: 30, unit: 'ml', name: 'Vinagre y jugo de limón' },
+          { qty: 500, unit: 'g', name: 'Guiso preparado de preferencia' },
+          { qty: 10, unit: 'unidad', name: 'Hojas de plátano limpias y soasadas' }
+        ],
+        steps: [
+          'Remojar los plátanos 30 minutos con agua, vinagre, sal y limón; luego cocinar y triturar hasta ablandar.',
+          'Amasar con aceite onotado y sal al gusto hasta lograr masa homogénea.',
+          'Extender sobre hoja de plátano, agregar el guiso, cerrar, atar y cocinar en agua caliente.'
+        ]
+      },
+      {
+        id: 'rec-hallacas-tradicionales',
+        title: 'Hallacas Tradicionales (Sin Lácteos)',
+        prepType: 'Platos Fuertes',
+        useType: 'Celebraciones',
+        baseUnits: 20,
+        unitLabel: 'hallacas',
+        basePersons: 10,
+        ingredients: [
+          { qty: 1500, unit: 'g', name: 'Harina de maíz precocida' },
+          { qty: 1800, unit: 'ml', name: 'Caldo de carnes o agua con punto de sal' },
+          { qty: 150, unit: 'ml', name: 'Aceite onotado' },
+          { qty: 2000, unit: 'g', name: 'Guiso de carnes (res, cerdo y pollo)' },
+          { qty: 20, unit: 'unidad', name: 'Hojas de plátano limpias y soasadas' },
+          { qty: 60, unit: 'g', name: 'Aceitunas rellenas, alcaparras y pasas para adorno' },
+          { qty: 200, unit: 'g', name: 'Cebolla, pimentón y ajo en rodajas para adorno' },
+          { qty: 1, unit: 'unidad', name: 'Pabilo para amarrar' }
+        ],
+        steps: [
+          'Preparar y reposar el guiso de carnes hasta que espese y tome buen punto de sazón.',
+          'Amasar la harina de maíz con el caldo y el aceite onotado hasta obtener una masa suave y manejable.',
+          'Extender una porción de masa fina sobre la hoja engrasada, agregar guiso y colocar el adorno (aceituna, alcaparra, pasa, cebolla, pimentón y ajo).',
+          'Doblar la hoja formando el paquete, envolver con faja y amarrar firme con pabilo.',
+          'Cocinar en agua hirviendo durante 45 a 60 minutos, escurrir y dejar reposar.'
+        ]
+      },
+      {
+        id: 'rec-pernil-navideno',
+        title: 'Pernil Navideño al Horno (Sin Lácteos)',
+        prepType: 'Platos Fuertes',
+        useType: 'Celebraciones',
+        baseUnits: 12,
+        unitLabel: 'porciones',
+        basePersons: 12,
+        ingredients: [
+          { qty: 3000, unit: 'g', name: 'Pernil de cerdo con piel' },
+          { qty: 80, unit: 'ml', name: 'Jugo de naranja agria o limón' },
+          { qty: 60, unit: 'ml', name: 'Aceite vegetal o aceite onotado' },
+          { qty: 30, unit: 'g', name: 'Ajo triturado' },
+          { qty: 25, unit: 'g', name: 'Sal y pimienta negra molida' },
+          { qty: 15, unit: 'g', name: 'Comino, orégano seco y papelón o miel para glasear' }
+        ],
+        steps: [
+          'Hacer cortes superficiales en el cuero sin dañar la carne y perforar ligeramente para que penetre el adobo.',
+          'Mezclar ajo, jugo cítrico, aceite, sal, pimienta y especias; untar bien el pernil y marinar tapado en refrigeración.',
+          'Hornear tapado a temperatura moderada (170-180 °C), bañando ocasionalmente con sus jugos hasta que esté tierno.',
+          'Destapar en el tramo final, pincelar con papelón o miel diluida y subir un poco el calor para dorar la piel.'
+        ]
+      },
+      {
+        id: 'rec-ensalada-de-gallina',
+        title: 'Ensalada de Gallina (Sin Lácteos)',
+        prepType: 'Platos Fuertes',
+        useType: 'Celebraciones',
+        baseUnits: 10,
+        unitLabel: 'porciones',
+        basePersons: 10,
+        ingredients: [
+          { qty: 1200, unit: 'g', name: 'Gallina o pollo cocido y desmechado' },
+          { qty: 800, unit: 'g', name: 'Papas cocidas y cortadas en cubos pequeños' },
+          { qty: 500, unit: 'g', name: 'Zanahorias cocidas y cortadas en cubos pequeños' },
+          { qty: 200, unit: 'g', name: 'Guisantes o arvejas cocidas' },
+          { qty: 250, unit: 'g', name: 'Mayonesa sin lácteos (a base de aceite y huevo o vegetal)' },
+          { qty: 15, unit: 'g', name: 'Mostaza y sal al gusto' }
+        ],
+        steps: [
+          'Cocinar y escurrir bien la gallina, las papas, las zanahorias y las arvejas para evitar exceso de agua.',
+          'Mezclar suavemente los vegetales y la gallina desmechada en un bol amplio.',
+          'Incorporar la mayonesa sin lácteos, la mostaza y rectificar la sal hasta lograr una textura cremosa y unida.',
+          'Refrigerar al menos 1 hora antes de servir para asentar sabores.'
+        ]
+      },
+      {
+        id: 'rec-asado-negro',
+        title: 'Asado Negro Criollo (Sin Lácteos)',
+        prepType: 'Platos Fuertes',
+        useType: 'Cocina Familiar',
+        baseUnits: 8,
+        unitLabel: 'porciones',
+        basePersons: 8,
+        ingredients: [
+          { qty: 1800, unit: 'g', name: 'Muchacho redondo o pulpa negra' },
+          { qty: 150, unit: 'g', name: 'Papelón rallado o trozos' },
+          { qty: 60, unit: 'ml', name: 'Aceite vegetal' },
+          { qty: 200, unit: 'g', name: 'Cebolla, pimentón, ajo y ají dulce licuados o picados' },
+          { qty: 120, unit: 'g', name: 'Tomate maduro triturado' },
+          { qty: 15, unit: 'g', name: 'Sal, pimienta y comino al gusto' }
+        ],
+        steps: [
+          'Sazonar la carne con sal, pimienta y comino y sellarla en aceite caliente por todos lados.',
+          'Caramelizar el papelón en el fondo de la olla hasta formar un tono oscuro sin quemarse.',
+          'Incorporar el sofrito, el tomate y líquido suficiente; tapar y cocinar a fuego bajo hasta que la carne ablande y la salsa espese.'
+        ]
+      },
+      {
+        id: 'rec-golfeados',
+        title: 'Golfeados con Melao de Papelón y Queso Sin Lácteos',
+        prepType: 'Panadería y Masas',
+        useType: 'Sin Lácteos',
+        baseUnits: 12,
+        unitLabel: 'golfeados',
+        basePersons: 6,
+        ingredients: [
+          { qty: 500, unit: 'g', name: 'Harina de trigo' },
+          { qty: 10, unit: 'g', name: 'Levadura seca instantánea' },
+          { qty: 60, unit: 'g', name: 'Azúcar' },
+          { qty: 220, unit: 'ml', name: 'Agua tibia o bebida vegetal sin lácteos' },
+          { qty: 60, unit: 'g', name: 'Margarina sin lácteos' },
+          { qty: 180, unit: 'g', name: 'Papelón rallado (relleno y melao)' },
+          { qty: 12, unit: 'g', name: 'Anís en grano o molido' },
+          { qty: 150, unit: 'g', name: 'Alternativa de queso rallado sin lácteos' }
+        ],
+        steps: [
+          'Amasar harina, levadura, azúcar, líquido y margarina sin lácteos hasta obtener masa elástica y reposar hasta duplicar.',
+          'Estirar la masa en rectángulo, esparcir papelón rallado, anís y alternativa de queso sin lácteos; enrollar y cortar en rodajas.',
+          'Colocar en bandeja engrasada, dejar levar y hornear hasta dorar.',
+          'Bañar al salir con melao espeso preparado con papelón, agua y un toque de anís.'
+        ]
       }
     ];
 
@@ -783,22 +1027,51 @@
     let currentScaleFactor = 1;
     let currentScaleMode = 'units';
 
+    function mergeMissingDefaults(list) {
+      const map = new Map((Array.isArray(list) ? list : []).map((r) => [r.id, r]));
+      DEFAULT_RECIPES.forEach((def) => {
+        if (!map.has(def.id)) {
+          map.set(def.id, JSON.parse(JSON.stringify(def)));
+        }
+      });
+      return Array.from(map.values());
+    }
+
     function loadRecipes() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.RECIPES);
         if (raw) {
-          recipes = JSON.parse(raw);
+          const parsed = JSON.parse(raw);
+          recipes = mergeMissingDefaults(parsed);
+          saveRecipes();
         } else {
           recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
           saveRecipes();
         }
       } catch (e) {
-        recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+        recipes = memoryRecipesFallback ? JSON.parse(JSON.stringify(memoryRecipesFallback)) : JSON.parse(JSON.stringify(DEFAULT_RECIPES));
       }
     }
 
     function saveRecipes() {
-      localStorage.setItem(STORAGE_KEYS.RECIPES, JSON.stringify(recipes));
+      memoryRecipesFallback = JSON.parse(JSON.stringify(recipes));
+      try {
+        localStorage.setItem(STORAGE_KEYS.RECIPES, JSON.stringify(recipes));
+        return true;
+      } catch (e) {
+        console.warn('No se pudo escribir en localStorage, usando respaldo en memoria:', e);
+        return false;
+      }
+    }
+
+    function restoreDefaultRecipesMerge() {
+      const beforeCount = recipes.length;
+      recipes = mergeMissingDefaults(recipes);
+      saveRecipes();
+      renderFilters();
+      renderRecipes();
+      const added = recipes.length - beforeCount;
+      showToast(added > 0 ? `Se añadieron ${added} recetas base faltantes.` : 'Todas las recetas base ya están en tu recetario.', 'success');
     }
 
     // =========================================================================
@@ -957,6 +1230,7 @@
       document.getElementById('detailTitle').textContent = currentRecipe.title;
       document.getElementById('detailBaseInfo').textContent = `Receta base: ${currentRecipe.baseUnits} ${currentRecipe.unitLabel} (${currentRecipe.basePersons} personas)`;
 
+      document.getElementById('btnDuplicateCurrentRecipe').onclick = () => duplicateRecipe(currentRecipe.id);
       document.getElementById('btnEditCurrentRecipe').onclick = () => {
         closeModal('recipeDetailModal');
         openRecipeModal(currentRecipe.id);
@@ -966,6 +1240,22 @@
       setScaleMode('units');
       document.getElementById('recipeDetailModal').classList.remove('hidden');
       lucide.createIcons();
+    }
+
+    function duplicateRecipe(id) {
+      const source = recipes.find((r) => r.id === id);
+      if (!source) return;
+      const copyObj = {
+        ...JSON.parse(JSON.stringify(source)),
+        id: 'rec-' + Date.now(),
+        title: `${source.title} (Copia)`
+      };
+      recipes.unshift(copyObj);
+      saveRecipes();
+      renderFilters();
+      renderRecipes();
+      closeModal('recipeDetailModal');
+      showToast(`Copia guardada: "${copyObj.title}".`, 'success');
     }
 
     function setScaleMode(mode) {
@@ -1127,19 +1417,18 @@
     function copyScaledRecipe() {
       if (!currentRecipe) return;
       const lines = [
-        `*${currentRecipe.title}* (Factor ${currentScaleFactor.toFixed(2)}x)`,
-        `Rendimiento: ${formatQuantity(currentRecipe.baseUnits * currentScaleFactor)} ${currentRecipe.unitLabel}`,
+        `*${currentRecipe.title}* (${formatQuantity(currentRecipe.baseUnits * currentScaleFactor)} ${currentRecipe.unitLabel})`,
         '',
         '*Ingredientes:*',
         ...currentRecipe.ingredients.map((i) => {
           const cant = Number(i.qty) > 0 ? `${formatQuantity(i.qty * currentScaleFactor)} ${i.unit}` : (i.unit || 'al gusto');
-          return `- ${cant} de ${i.name}`;
+          return `- ${cant} ${i.name}`;
         }),
         '',
         '*Preparación:*',
         ...currentRecipe.steps.map((s, idx) => `${idx + 1}. ${s}`)
       ];
-      copyToClipboard(lines.join('\n'), 'Receta escalada copiada al portapapeles.');
+      copyToClipboard(lines.join('\n'), 'Receta copiada al portapapeles.');
     }
 
     // =========================================================================
@@ -1385,7 +1674,7 @@
       if (data) {
         document.getElementById('formModalHeading').textContent = editId ? 'Editar Receta' : 'Revisar Receta Capturada';
         if (editId) document.getElementById('formRecipeId').value = editId;
-        document.getElementById('formTitle').value = data.title;
+        document.getElementById('formTitle').value = data.title || '';
         document.getElementById('formPrepType').value = data.prepType || 'Panadería y Masas';
         document.getElementById('formUseType').value = data.useType || 'Cocina Familiar';
         document.getElementById('formBaseUnits').value = data.baseUnits || 12;
@@ -1410,8 +1699,8 @@
       row.className = 'grid grid-cols-12 gap-1.5 items-center';
       row.innerHTML = `
         <input type="number" step="any" min="0" value="${qty}" placeholder="Cant." class="ing-qty col-span-3 bg-cream-100 border border-cream-300 rounded-xl px-2.5 py-2 text-xs font-bold outline-none" />
-        <input type="text" value="${unit}" placeholder="g/ml/cda" required class="ing-unit col-span-3 bg-cream-100 border border-cream-300 rounded-xl px-2.5 py-2 text-xs outline-none" />
-        <input type="text" value="${name}" placeholder="Nombre ingrediente" required class="ing-name col-span-5 bg-cream-100 border border-cream-300 rounded-xl px-2.5 py-2 text-xs outline-none" />
+        <input type="text" value="${unit}" placeholder="g/ml/cda" class="ing-unit col-span-3 bg-cream-100 border border-cream-300 rounded-xl px-2.5 py-2 text-xs outline-none" />
+        <input type="text" value="${name}" placeholder="Nombre ingrediente" class="ing-name col-span-5 bg-cream-100 border border-cream-300 rounded-xl px-2.5 py-2 text-xs outline-none" />
         <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-stone-400 hover:text-red-600 flex justify-center">
           <i data-lucide="x-circle" class="w-4 h-4"></i>
         </button>
@@ -1422,43 +1711,70 @@
 
     function saveRecipeFromForm(event) {
       event.preventDefault();
-      const id = document.getElementById('formRecipeId').value || 'rec-' + Date.now();
-      const title = document.getElementById('formTitle').value.trim();
-      const prepType = document.getElementById('formPrepType').value;
-      const useType = document.getElementById('formUseType').value;
-      const baseUnits = parseFloat(document.getElementById('formBaseUnits').value) || 1;
-      const unitLabel = document.getElementById('formUnitLabel').value.trim() || 'porciones';
-      const basePersons = parseFloat(document.getElementById('formBasePersons').value) || 1;
-
-      const ingredients = [];
-      document.querySelectorAll('#formIngredientsContainer > div').forEach((row) => {
-        const qty = parseFloat(row.querySelector('.ing-qty').value) || 0;
-        const unit = row.querySelector('.ing-unit').value.trim();
-        const name = row.querySelector('.ing-name').value.trim();
-        if (name) {
-          ingredients.push({ qty, unit: unit || (qty > 0 ? 'unidad' : 'al gusto'), name });
+      try {
+        const title = (document.getElementById('formTitle').value || '').trim();
+        if (!title) {
+          showToast('Escribe el nombre de la receta antes de guardar.', 'error');
+          document.getElementById('formTitle').focus();
+          return;
         }
-      });
 
-      const steps = document.getElementById('formSteps').value
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean);
+        const existingId = document.getElementById('formRecipeId').value;
+        const id = existingId || ('rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5));
+        const prepType = document.getElementById('formPrepType').value || 'Panadería y Masas';
+        const useType = document.getElementById('formUseType').value || 'Cocina Familiar';
+        const baseUnits = parseFloat(document.getElementById('formBaseUnits').value) || 1;
+        const unitLabel = (document.getElementById('formUnitLabel').value || 'porciones').trim();
+        const basePersons = parseFloat(document.getElementById('formBasePersons').value) || 1;
 
-      const newObj = { id, title, prepType, useType, baseUnits, unitLabel, basePersons, ingredients, steps };
-      const existingIndex = recipes.findIndex((r) => r.id === id);
-      if (existingIndex >= 0) {
-        recipes[existingIndex] = newObj;
-      } else {
-        recipes.unshift(newObj);
+        const ingredients = [];
+        document.querySelectorAll('#formIngredientsContainer > div').forEach((row) => {
+          const qtyRaw = row.querySelector('.ing-qty')?.value;
+          const qty = qtyRaw === '' || qtyRaw === undefined ? 0 : (parseFloat(qtyRaw) || 0);
+          const unit = (row.querySelector('.ing-unit')?.value || '').trim();
+          const name = (row.querySelector('.ing-name')?.value || '').trim();
+          if (name) {
+            ingredients.push({ qty, unit: unit || (qty > 0 ? 'unidad' : 'al gusto'), name });
+          }
+        });
+
+        const steps = (document.getElementById('formSteps').value || '')
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const newObj = {
+          id,
+          title,
+          prepType,
+          useType,
+          baseUnits,
+          unitLabel,
+          basePersons,
+          ingredients: ingredients.length > 0 ? ingredients : [{ qty: 1, unit: 'unidad', name: 'Ingrediente base' }],
+          steps: steps.length > 0 ? steps : ['Preparar según costumbre.']
+        };
+
+        const existingIndex = recipes.findIndex((r) => r.id === id);
+        if (existingIndex >= 0) {
+          recipes[existingIndex] = newObj;
+        } else {
+          recipes.unshift(newObj);
+        }
+
+        const savedToDisk = saveRecipes();
+        renderFilters();
+        renderRecipes();
+        closeModal('recipeFormModal');
+        switchTab('recetas');
+        showToast(
+          savedToDisk ? '¡Receta guardada y lista para escalar!' : 'Receta guardada en sesión (verifica almacenamiento del navegador).',
+          'success'
+        );
+      } catch (err) {
+        console.error('Error al guardar receta:', err);
+        showToast('Ocurrió un error al guardar la receta. Revisa los campos e intenta de nuevo.', 'error');
       }
-
-      saveRecipes();
-      renderFilters();
-      renderRecipes();
-      closeModal('recipeFormModal');
-      switchTab('recetas');
-      showToast('¡Receta guardada y lista para escalar!', 'success');
     }
 
     function deleteRecipe(id) {
@@ -1554,19 +1870,25 @@
       const next = Math.max(0, (shoppingSelection[id] || 0) + delta);
       if (next === 0) delete shoppingSelection[id];
       else shoppingSelection[id] = next;
-      localStorage.setItem(STORAGE_KEYS.SHOPPING_SELECTION, JSON.stringify(shoppingSelection));
+      try {
+        localStorage.setItem(STORAGE_KEYS.SHOPPING_SELECTION, JSON.stringify(shoppingSelection));
+      } catch (_) {}
       renderShoppingView();
     }
 
     function toggleShoppingItem(key) {
       shoppingChecked[key] = !shoppingChecked[key];
-      localStorage.setItem(STORAGE_KEYS.SHOPPING_CHECKED, JSON.stringify(shoppingChecked));
+      try {
+        localStorage.setItem(STORAGE_KEYS.SHOPPING_CHECKED, JSON.stringify(shoppingChecked));
+      } catch (_) {}
       renderShoppingView();
     }
 
     function clearCheckedShopping() {
       shoppingChecked = {};
-      localStorage.setItem(STORAGE_KEYS.SHOPPING_CHECKED, '{}');
+      try {
+        localStorage.setItem(STORAGE_KEYS.SHOPPING_CHECKED, '{}');
+      } catch (_) {}
       renderShoppingView();
     }
 
@@ -1647,7 +1969,9 @@
 
     function saveIngredientUnitPrice(key, val) {
       unitPrices[key] = parseFloat(val) || 0;
-      localStorage.setItem(STORAGE_KEYS.COSTS, JSON.stringify(unitPrices));
+      try {
+        localStorage.setItem(STORAGE_KEYS.COSTS, JSON.stringify(unitPrices));
+      } catch (_) {}
       renderCostCalculator();
     }
 
@@ -1736,16 +2060,26 @@
       }
     }
 
-    function copyToClipboard(text, successMsg) {
+    async function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg, 'success');
+          return;
+        } catch (_) {}
+      }
+
       const textarea = document.createElement('textarea');
       textarea.value = text;
       textarea.style.position = 'fixed';
       textarea.style.opacity = '0';
       document.body.appendChild(textarea);
+      textarea.focus();
       textarea.select();
       try {
-        document.execCommand('copy');
-        showToast(successMsg, 'success');
+        const ok = document.execCommand('copy');
+        if (ok) showToast(successMsg, 'success');
+        else showToast('No se pudo copiar automáticamente. Selecciónalo manualmente.', 'error');
       } catch (err) {
         showToast('No se pudo copiar automáticamente. Selecciónalo manualmente.', 'error');
       }
